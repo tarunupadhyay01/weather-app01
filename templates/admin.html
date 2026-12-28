@@ -1,0 +1,279 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <link rel="icon" type="image/png" sizes="any"
+      href="/static/favicon.png?v=2">
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 25px;
+            font-family: Arial, sans-serif;
+            background: #f2f5fa;
+            color: #202b40;
+        }
+
+        .container {
+            max-width: 1150px;
+            margin: auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .logout {
+            background: #263b60;
+            color: white;
+            padding: 11px 17px;
+            border-radius: 8px;
+            text-decoration: none;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px #0000000d;
+        }
+
+        .stat-card p {
+            color: #68758a;
+            margin: 0 0 12px;
+        }
+
+        .stat-card h2 {
+            margin: 0;
+            font-size: 28px;
+        }
+
+        .table-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            overflow-x: auto;
+            box-shadow: 0 4px 15px #0000000d;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #f5f7fb;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .active {
+            background: #d8f8e4;
+            color: #087a35;
+        }
+
+        .blocked {
+            background: #ffe0e0;
+            color: #b00020;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .actions form {
+            margin: 0;
+        }
+
+        .actions button {
+            padding: 8px 11px;
+            border: 0;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .block-btn { background: #e69525; }
+        .unblock-btn { background: #159447; }
+        .delete-btn { background: #d93636; }
+
+        .empty {
+            text-align: center;
+            color: #777;
+            padding: 25px;
+        }
+
+        @media (max-width: 900px) {
+            .stats { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        @media (max-width: 550px) {
+            body { padding: 15px; }
+            .stats { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <header>
+        <div>
+            <h1>Admin Dashboard</h1>
+            <p>Weather App User Management</p>
+        </div>
+
+        <a class="logout" href="{{ url_for('admin_logout') }}">
+            Admin Logout
+        </a>
+    </header>
+
+    <section class="stats">
+
+        <div class="stat-card">
+            <p>Total Users</p>
+            <h2>{{ total_users }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Male Users</p>
+            <h2>{{ male_count }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Female Users</p>
+            <h2>{{ female_count }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Other Users</p>
+            <h2>{{ other_count }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Blocked Users</p>
+            <h2>{{ blocked_count }}</h2>
+        </div>
+
+    </section>
+
+    <section class="table-card">
+        <h2>Registered Users</h2>
+
+        {% if users %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Gender</th>
+                    <th>Registration Date</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ user.id }}</td>
+                    <td>{{ user.name }}</td>
+                    <td>{{ user.gender }}</td>
+
+                    <td>
+                        {% if user.created_at %}
+                            {{ user.created_at.strftime("%d %b %Y, %I:%M %p") }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if user.is_blocked %}
+                            <span class="status blocked">Blocked</span>
+                        {% else %}
+                            <span class="status active">Active</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <div class="actions">
+
+                            {% if user.is_blocked %}
+                            <form
+                                method="POST"
+                                action="{{ url_for('unblock_user', user_id=user.id) }}"
+                            >
+                                <button class="unblock-btn" type="submit">
+                                    Unblock
+                                </button>
+                            </form>
+                            {% else %}
+                            <form
+                                method="POST"
+                                action="{{ url_for('block_user', user_id=user.id) }}"
+                                onsubmit="return confirm('Are you sure you want to block this user?');"
+                            >
+                                <button class="block-btn" type="submit">
+                                    Block
+                                </button>
+                            </form>
+                            {% endif %}
+
+                            <form
+                                method="POST"
+                                action="{{ url_for('delete_user', user_id=user.id) }}"
+                                onsubmit="return confirm('Permanently delete this user? This cannot be undone.');"
+                            >
+                                <button class="delete-btn" type="submit">
+                                    Delete
+                                </button>
+                            </form>
+
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% else %}
+            <div class="empty">No users registered yet.</div>
+        {% endif %}
+
+    </section>
+</div>
+</body>
+</html>

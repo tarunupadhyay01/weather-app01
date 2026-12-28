@@ -1,0 +1,306 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Dashboard</title>
+    <link rel="icon" type="image/png" sizes="any"
+      href="/static/favicon.png?v=2">
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #162447, #1f4068, #1b1b2f);
+            color: white;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 7%;
+            background: #0002;
+        }
+
+        header h2 { margin: 0; }
+
+        a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .logout {
+            background: #e94560;
+            padding: 10px 16px;
+            border-radius: 8px;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 850px;
+            margin: 55px auto;
+        }
+
+        .welcome {
+            margin-bottom: 30px;
+        }
+
+        .welcome h1 {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+
+        .welcome p { color: #d7e4f5; }
+
+        .weather-card {
+            padding: 30px;
+            border-radius: 20px;
+            background: #ffffff17;
+            border: 1px solid #ffffff30;
+            box-shadow: 0 10px 35px #0003;
+            backdrop-filter: blur(10px);
+        }
+
+        .search {
+            display: flex;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 14px;
+            border: 0;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 14px 20px;
+            border: 0;
+            border-radius: 8px;
+            background: #e94560;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .weather-info {
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .temperature {
+            font-size: 60px;
+            font-weight: bold;
+            margin: 12px 0;
+        }
+
+        .description {
+            text-transform: capitalize;
+            font-size: 20px;
+        }
+
+        .details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .detail {
+            padding: 18px;
+            background: #ffffff15;
+            border-radius: 12px;
+        }
+
+        .detail span {
+            display: block;
+            color: #cbd8eb;
+            margin-bottom: 8px;
+        }
+
+        #message {
+            text-align: center;
+            margin-top: 18px;
+            color: #ffe0a3;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #d7e4f5;
+        }
+
+        @media (max-width: 550px) {
+            header { padding: 18px 5%; }
+            .welcome h1 { font-size: 25px; }
+            .weather-card { padding: 20px; }
+            .search { flex-direction: column; }
+            .details { grid-template-columns: 1fr; }
+            .temperature { font-size: 48px; }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>Weather App</h2>
+    <a class="logout" href="{{ url_for('logout') }}">Logout</a>
+</header>
+
+<main class="container">
+    <section class="welcome">
+        <h1 id="greeting" data-name="{{ user.name }}">Welcome, {{ user.name }}!</h1>
+        <p id="current-time"></p>
+    </section>
+
+    <section class="weather-card">
+        <h2>Check Weather</h2>
+
+        <div class="search">
+            <input
+                type="text"
+                id="city"
+                placeholder="Enter city name"
+                value="Agra"
+            >
+            <button onclick="getWeather()">Search</button>
+        </div>
+
+        <div id="message"></div>
+
+        <div class="weather-info" id="weather-info" style="display:none;">
+            <h2 id="city-name"></h2>
+            <div class="temperature" id="temperature"></div>
+            <div class="description" id="description"></div>
+
+            <div class="details">
+                <div class="detail">
+                    <span>Feels Like</span>
+                    <strong id="feels"></strong>
+                </div>
+
+                <div class="detail">
+                    <span>Humidity</span>
+                    <strong id="humidity"></strong>
+                </div>
+
+                <div class="detail">
+                    <span>Wind Speed</span>
+                    <strong id="wind"></strong>
+                </div>
+
+                <div class="detail">
+                    <span>Pressure</span>
+                    <strong id="pressure"></strong>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer>
+    Developed by <strong>Tarun Upadhyay</strong>
+</footer>
+
+<script>
+    const userName = document.getElementById("greeting").dataset.name;
+
+    function updateGreeting() {
+        const now = new Date();
+        const hour = now.getHours();
+
+        let greeting;
+
+        if (hour >= 5 && hour < 12) {
+            greeting = "Good Morning";
+        } else if (hour >= 12 && hour < 17) {
+            greeting = "Good Afternoon";
+        } else if (hour >= 17 && hour < 21) {
+            greeting = "Good Evening";
+        } else {
+            greeting = "Good Night";
+        }
+
+        document.getElementById("greeting").textContent =
+            greeting + ", " + userName + "!";
+
+        document.getElementById("current-time").textContent =
+            now.toLocaleDateString() + " | " +
+            now.toLocaleTimeString();
+    }
+
+    async function getWeather() {
+        const city = document.getElementById("city").value.trim();
+        const message = document.getElementById("message");
+        const weatherInfo = document.getElementById("weather-info");
+
+        if (!city) {
+            message.textContent = "Please enter a city name.";
+            weatherInfo.style.display = "none";
+            return;
+        }
+
+        message.textContent = "Loading weather...";
+        weatherInfo.style.display = "none";
+
+        try {
+            const response = await fetch(
+                `/api/weather?city=${encodeURIComponent(city)}`
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Weather not available.");
+            }
+
+            document.getElementById("city-name").textContent =
+                data.name + ", " + data.sys.country;
+
+            document.getElementById("temperature").textContent =
+                Math.round(data.main.temp) + "°C";
+
+            document.getElementById("description").textContent =
+                data.weather[0].description;
+
+            document.getElementById("feels").textContent =
+                data.main.feels_like + "°C";
+
+            document.getElementById("humidity").textContent =
+                data.main.humidity + "%";
+
+            document.getElementById("wind").textContent =
+                data.wind.speed + " m/s";
+
+            document.getElementById("pressure").textContent =
+                data.main.pressure + " hPa";
+
+            message.textContent = "";
+            weatherInfo.style.display = "block";
+
+        } catch (error) {
+            message.textContent = error.message;
+        }
+    }
+
+    document.getElementById("city").addEventListener("keydown", function(event) {
+        if (event.key === "Enter") {
+            getWeather();
+        }
+    });
+
+    updateGreeting();
+    setInterval(updateGreeting, 1000);
+    getWeather();
+</script>
+
+</body>
+</html>

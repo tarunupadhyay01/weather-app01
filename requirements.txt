@@ -1,0 +1,6 @@
+
+Flask
+python-dotenv
+requests
+pg8000
+gunicorn
